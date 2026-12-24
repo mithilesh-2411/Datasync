@@ -15,7 +15,7 @@ import {
   SCENARIO_OPTIONS,
   scenarioMeta,
 } from "../format.js";
-import { canRunReconciliation } from "../permissions.js";
+import { canRunReconciliation, canViewAuditLogs } from "../permissions.js";
 import { getState } from "../state.js";
 import { clear, el, icon } from "../ui.js";
 
@@ -52,6 +52,7 @@ export function mountDashboard({ root }) {
   clear(root);
   const st = getState();
   const canCreate = canRunReconciliation(st.activeRole);
+  const canAudit = canViewAuditLogs(st.user, st.activeRole);
   const activeOrg = st.memberships.find((m) => m.organization_id === st.activeOrganizationId);
   const firstName = st.user && st.user.full_name ? String(st.user.full_name).trim().split(/\s+/)[0] : "there";
 
@@ -484,7 +485,9 @@ export function mountDashboard({ root }) {
     const recentActivityCard = el("section", { className: "ds-panel p-4" }, [
       el("div", { className: "d-flex justify-content-between align-items-center mb-3" }, [
         el("h2", { className: "ds-card-heading mb-0" }, "Recent activity"),
-        el("span", { className: "ds-meta" }, "Organization-wide"),
+        canAudit
+          ? el("a", { href: "#/audit-logs", className: "small text-decoration-none" }, "Open audit logs")
+          : el("span", { className: "ds-meta" }, "Organization-wide"),
       ]),
       data.recent_activity.length === 0
         ? createEmptyState({ title: "No recorded activity in this window", iconName: "clock-history" })

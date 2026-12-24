@@ -5,6 +5,7 @@ import { showToast } from "./components/toast.js";
 import { mountLogin } from "./pages/login.js";
 import { mountRegister } from "./pages/register.js";
 import { createRouter } from "./router.js";
+import { canViewAuditLogs } from "./permissions.js";
 import {
   clearSession,
   getState,
@@ -57,11 +58,19 @@ function mountAuthenticatedShell(shellRoot) {
     icon("exclamation-triangle"),
     el("span", {}, "Exceptions"),
   ]);
+  const reportsLink = el("a", { href: "#/reports", className: "ds-rail-link" }, [
+    icon("file-earmark-bar-graph"),
+    el("span", {}, "Reports"),
+  ]);
   const orgsLink = el("a", { href: "#/organizations", className: "ds-rail-link" }, [
     icon("building"),
     el("span", {}, "Organizations"),
   ]);
-  const usersSectionLabel = el("div", { className: "ds-rail-section-label" }, "Administration");
+  const adminSectionLabel = el("div", { className: "ds-rail-section-label" }, "Administration");
+  const auditLink = el("a", { href: "#/audit-logs", className: "ds-rail-link" }, [
+    icon("journal-text"),
+    el("span", {}, "Audit logs"),
+  ]);
   const usersLink = el("a", { href: "#/users", className: "ds-rail-link" }, [
     icon("people"),
     el("span", {}, "User management"),
@@ -83,8 +92,10 @@ function mountAuthenticatedShell(shellRoot) {
       mappingsLink,
       reconLink,
       exceptionsLink,
+      reportsLink,
       orgsLink,
-      usersSectionLabel,
+      adminSectionLabel,
+      auditLink,
       usersLink,
       el("div", { className: "ds-rail-section-label" }, "Account"),
       settingsLink,
@@ -234,7 +245,9 @@ function mountAuthenticatedShell(shellRoot) {
     avatarName.textContent = st.user.full_name;
 
     const isSA = st.user.system_role === "super_admin";
-    usersSectionLabel.hidden = !isSA;
+    const showAudit = canViewAuditLogs(st.user, st.activeRole);
+    adminSectionLabel.hidden = !(isSA || showAudit);
+    auditLink.hidden = !showAudit;
     usersLink.hidden = !isSA;
 
     clear(orgSelect);
@@ -269,6 +282,8 @@ function mountAuthenticatedShell(shellRoot) {
       mappingsLink.classList.toggle("is-active", path === "/mappings" || path.startsWith("/mappings/"));
       reconLink.classList.toggle("is-active", path === "/reconciliation" || path.startsWith("/reconciliation/"));
       exceptionsLink.classList.toggle("is-active", path === "/exceptions" || path.startsWith("/exceptions/"));
+      reportsLink.classList.toggle("is-active", path === "/reports");
+      auditLink.classList.toggle("is-active", path === "/audit-logs");
       orgsLink.classList.toggle("is-active", path === "/organizations" || path.startsWith("/organizations/"));
       usersLink.classList.toggle("is-active", path === "/users");
       settingsLink.classList.toggle("is-active", path === "/settings");

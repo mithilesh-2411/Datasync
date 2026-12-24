@@ -4,6 +4,7 @@
 
 import { apiRequest } from "../api.js";
 import { createEmptyState, createErrorState, createLoadingState } from "../components/data-state.js";
+import { downloadReportFile } from "../components/download-report.js";
 import { createPagination } from "../components/pagination.js";
 import { createBadge } from "../components/status-badge.js";
 import { showToast } from "../components/toast.js";
@@ -18,9 +19,9 @@ import {
   jobStatusMeta,
   scenarioMeta,
 } from "../format.js";
-import { canRunReconciliation } from "../permissions.js";
+import { canGenerateReports, canRunReconciliation } from "../permissions.js";
 import { getState } from "../state.js";
-import { clear, el, icon } from "../ui.js";
+import { clear, el, icon, setBusy } from "../ui.js";
 
 const CLASSIFICATION_KEYS = [
   { key: "", label: "All" },
@@ -204,6 +205,7 @@ export function mountReconciliationDetail({ root, params }) {
   clear(root);
   const st = getState();
   const canCreate = canRunReconciliation(st.activeRole);
+  const canReport = canGenerateReports(st.activeRole);
   const jobId = params.jobId;
   const controller = new AbortController();
 
@@ -222,12 +224,15 @@ export function mountReconciliationDetail({ root, params }) {
   };
 
   const liveRegion = el("div", { className: "visually-hidden", role: "status", "aria-live": "polite" });
+  const reportBanner = el("div", { className: "ds-alert ds-alert-success mb-3", role: "status" });
+  reportBanner.hidden = true;
   const container = el("div", {});
   const resultsSection = el("div", {});
   const snapshotsSection = el("div", {});
 
   root.appendChild(liveRegion);
   root.appendChild(container);
+  root.appendChild(reportBanner);
   root.appendChild(resultsSection);
   root.appendChild(snapshotsSection);
 
@@ -577,6 +582,82 @@ export function mountReconciliationDetail({ root, params }) {
         "Refresh",
       ]),
     ];
+    if (job.status === "completed" && canReport) {
+      const triggerBtn = el(
+        "button",
+        {
+          type: "button",
+          className: "btn ds-btn-secondary btn-sm dropdown-toggle",
+          "data-bs-toggle": "dropdown",
+          "aria-expanded": "false",
+        },
+        [icon("file-earmark-bar-graph", "me-1"), "Generate report"]
+      );
+      const triggerGenerate = async (fmt) => {
+        setBusy(triggerBtn, true, `Generating ${fmt.toUpperCase()}…`, "Generate report");
+        try {
+          const created = await apiRequest("POST", "/reports", {
+            org: true,
+            body: { job_id: job.id, format: fmt },
+          });
+          clear(reportBanner);
+          reportBanner.hidden = false;
+          const dlBtn = el(
+            "button",
+            {
+              type: "button",
+              className: "btn ds-btn-primary btn-sm",
+              on: {
+                click: async () => {
+                  setBusy(dlBtn, true, "Downloading…", "Download");
+                  try {
+                    await downloadReportFile(created.id, created.download_filename);
+                    showToast("Download started.", { variant: "success" });
+                  } catch (err) {
+                    showToast(err.message || "Download failed.", { variant: "danger" });
+                  } finally {
+                    setBusy(dlBtn, false, "", "Download");
+                  }
+                },
+              },
+            },
+            "Download"
+          );
+          reportBanner.appendChild(
+            el("div", { className: "d-flex flex-wrap justify-content-between align-items-center gap-2" }, [
+              el("div", {}, [
+                el("strong", {}, `Report ready: ${created.download_filename}`),
+                created.row_limit_applied
+                  ? el("div", { className: "small" }, `PDF detail lines capped at ${created.row_limit_applied}.`)
+                  : null,
+              ]),
+              el("div", { className: "d-flex gap-2 align-items-center" }, [
+                dlBtn,
+                el("a", { href: `#/reports?job_id=${job.id}`, className: "btn ds-btn-secondary btn-sm" }, "Open Reports"),
+              ]),
+            ])
+          );
+          showToast("Report generated.", { variant: "success" });
+        } catch (err) {
+          showToast(err.message || "Report generation failed.", { variant: "danger" });
+        } finally {
+          triggerBtn.disabled = false;
+          clear(triggerBtn);
+          triggerBtn.appendChild(icon("file-earmark-bar-graph", "me-1"));
+          triggerBtn.appendChild(document.createTextNode("Generate report"));
+        }
+      };
+      actions.push(
+        el("div", { className: "dropdown" }, [
+          triggerBtn,
+          el("ul", { className: "dropdown-menu dropdown-menu-end" }, [
+            el("li", {}, [el("button", { type: "button", className: "dropdown-item", on: { click: () => triggerGenerate("xlsx") } }, "XLSX (complete workbook)")]),
+            el("li", {}, [el("button", { type: "button", className: "dropdown-item", on: { click: () => triggerGenerate("csv") } }, "CSV (complete flat rows)")]),
+            el("li", {}, [el("button", { type: "button", className: "dropdown-item", on: { click: () => triggerGenerate("pdf") } }, "PDF (summary; max 500 detail lines)")]),
+          ]),
+        ])
+      );
+    }
     if (canCreate) {
       actions.push(
         el("a", { href: "#/reconciliation/new", className: "btn ds-btn-primary btn-sm" }, [

@@ -1,6 +1,7 @@
 /* Hash router with route params, guards, dirty-leave confirmation, and focus handling. */
 
 import { confirmDialog } from "./components/confirm-dialog.js";
+import { mountAuditLogs } from "./pages/audit-logs.js";
 import { mountDashboard } from "./pages/dashboard.js";
 import { mountDatasetDetail } from "./pages/dataset-detail.js";
 import { mountDatasetUpload } from "./pages/dataset-upload.js";
@@ -15,6 +16,7 @@ import { mountOrganizations } from "./pages/organizations.js";
 import { mountReconciliationDetail } from "./pages/reconciliation-detail.js";
 import { mountReconciliationList } from "./pages/reconciliation-list.js";
 import { mountReconciliationNew } from "./pages/reconciliation-new.js";
+import { mountReports } from "./pages/reports.js";
 import { mountSettings } from "./pages/settings.js";
 import { mountUsers } from "./pages/users.js";
 import { clear, el } from "./ui.js";
@@ -59,6 +61,8 @@ const ROUTES = [
     mount: mountExceptionDetail,
     paramNames: ["exceptionId"],
   },
+  { pattern: /^\/reports$/, title: "Reports", mount: mountReports },
+  { pattern: /^\/audit-logs$/, title: "Audit logs", mount: mountAuditLogs },
   { pattern: /^\/organizations$/, title: "Organizations", mount: mountOrganizations },
   {
     pattern: /^\/organizations\/(\d+)$/,
