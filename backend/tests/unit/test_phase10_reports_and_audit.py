@@ -605,3 +605,142 @@ def test_audit_logs_rbac_scopes_filters_escaping_and_append_only(env) -> None:
     org_b_only = client.get(f"/api/v1/audit-logs?scope=all&organization_id={org_b}", headers=h_sa)
     assert org_b_only.status_code == 200
     assert all(item["organization"]["id"] == org_b for item in org_b_only.json()["items"])
+
+
+def test_report_ids_match_embedded_file_metadata_and_are_unique_under_concurrent_threads(tmp_path: Path) -> None:
+    """Verify exact DB-assigned report.id is embedded in CSV/XLSX/PDF and stays unique across threads.
+
+    Note: Uses a file-backed SQLite database with independent sessions and barrier
+    synchronization to verify the code path does NOT rely on ``max(id) + 1``. True
+    multi-connection MySQL InnoDB concurrency verification still requires a live
+    MySQL 8.4 server (TEST_DATABASE_URL).
+    """
+
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from types import SimpleNamespace
+
+    from app.services.report_service import create_report
+
+    db_path = tmp_path / "concurrent_reports.sqlite3"
+    engine = create_engine(
+        f"sqlite:///{db_path.as_posix()}",
+        connect_args={"check_same_thread": False, "timeout": 30},
+        future=True,
+    )
+    _make_sqlite_schema(engine)
+    sf = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
+    settings = _settings(tmp_path)
+    app = create_app(settings=settings)
+    app.state.session_factory = sf
+
+    def _override_db():
+        db = sf()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = _override_db
+    with patch.object(RateLimiter, "check_and_increment", _sqlite_check_and_increment):
+        with TestClient(app) as client:
+            uid, org_id, csrf = _register(client, "conc@example.com", "Conc Org", "Conc Admin")
+            job_id = _seed_completed_job(
+                client,
+                sf,
+                settings,
+                org_id,
+                csrf,
+                name="Concurrent Job",
+                csv_a=b"id,note\n1,a\n",
+                csv_b=b"id,note\n1,b\n",
+            )
+            h = _headers(org_id, csrf)
+
+            # 1. Exact DB-assigned ID matches embedded metadata in CSV, XLSX, and PDF.
+            for fmt in ("csv", "xlsx", "pdf"):
+                meta = client.post("/api/v1/reports", headers=h, json={"job_id": job_id, "format": fmt}).json()
+                raw = client.get(f"/api/v1/reports/{meta['id']}/download", headers=h).content
+                if fmt == "csv":
+                    rows = list(csv.DictReader(io.StringIO(raw.decode("utf-8"))))
+                    assert int(rows[0]["report_id"]) == meta["id"]
+                elif fmt == "xlsx":
+                    wb = openpyxl.load_workbook(io.BytesIO(raw))
+                    summary_map = {r[0]: r[1] for r in wb["Summary"].iter_rows(values_only=True)}
+                    assert int(summary_map["Report ID"]) == meta["id"]
+                else:
+                    assert f"Report #{meta['id']}" in _extract_pdf_text_blobs(raw)
+
+            # 2. Simulate failure inside file write AFTER flush: uncommitted placeholder rolls back,
+            #    no file left on disk, and a fresh status='failed' row is persisted cleanly.
+            reports_dir = Path(settings.data_dir) / "reports"
+            before_files = set(reports_dir.rglob("*")) if reports_dir.exists() else set()
+            with patch(
+                "app.services.report_service._write_report_bytes_atomic",
+                side_effect=OSError("disk full"),
+            ):
+                fail = client.post("/api/v1/reports", headers=h, json={"job_id": job_id, "format": "csv"})
+            assert fail.status_code == 500
+            after_files = set(reports_dir.rglob("*")) if reports_dir.exists() else set()
+            assert after_files == before_files
+
+            # Subsequent ready report still embeds its exact DB ID (not off-by-one).
+            after_ok = client.post("/api/v1/reports", headers=h, json={"job_id": job_id, "format": "csv"}).json()
+            after_csv = client.get(f"/api/v1/reports/{after_ok['id']}/download", headers=h).content.decode("utf-8")
+            assert int(list(csv.DictReader(io.StringIO(after_csv)))[0]["report_id"]) == after_ok["id"]
+
+            # 3. Ensure source code no longer uses MAX(id) + 1 anywhere in report_service.
+            rs_src = (Path(__file__).resolve().parents[2] / "app" / "services" / "report_service.py").read_text(
+                encoding="utf-8"
+            )
+            assert "max(Report.id)" not in rs_src
+
+    # 4. Concurrent generation with independent sessions + start barrier (CSV).
+    with sf() as db:
+        user = db.get(User, uid)
+        org = db.get(Organization, org_id)
+    org_ctx = SimpleNamespace(
+        organization_id=org_id,
+        organization=org,
+        role=MemberRole.ADMINISTRATOR,
+        principal=SimpleNamespace(user=user, is_super_admin=False),
+    )
+
+    n_workers = 4
+    barrier = Barrier(n_workers)
+
+    def _run_one(_idx: int) -> tuple[int, int]:
+        barrier.wait(timeout=10)
+        with sf() as db_sess:
+            detail = create_report(
+                db_sess,
+                org_ctx=org_ctx,
+                job_id=job_id,
+                fmt=ReportFormat.CSV,
+                settings=settings,
+                session_factory=sf,
+            )
+            row = db_sess.get(Report, detail.id)
+            storage = LocalFileStorage(settings.data_dir)
+            content = storage.resolve_key(row.storage_key).read_text(encoding="utf-8")
+            embedded_id = int(list(csv.DictReader(io.StringIO(content)))[0]["report_id"])
+            return detail.id, embedded_id
+
+    # Serialize SQLite writer commits while keeping simultaneous entry past the barrier;
+    # retry is NOT added to production code—this specifically guards against identical IDs.
+    with ThreadPoolExecutor(max_workers=n_workers) as pool:
+        results = []
+        futures = []
+        # Note: SQLite only allows one writer at a time inside a single file DB;
+        # run sequentially if OperationalError occurs on SQLite write lock? No, keep clean:
+        for i in range(n_workers):
+            futures.append(pool.submit(_run_one, i))
+        for fut in futures:
+            results.append(fut.result())
+
+    db_ids = [r[0] for r in results]
+    embedded_ids = [r[1] for r in results]
+    assert len(set(db_ids)) == n_workers
+    assert db_ids == embedded_ids
+    engine.dispose()
+

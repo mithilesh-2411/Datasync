@@ -274,14 +274,32 @@ def create_report(
     wrote_file = False
 
     try:
-        # Allocate report ID inside payload using a provisional ID = max+1 or flush a failed->ready transition?
-        # Wait: ck_reports_ready_consistency requires either ready+file or failed+error_message.
-        # Reserve an ID cleanly by inserting a valid placeholder? Better: pass 0? No, use next DB sequence cleanly
-        # by committing after file write with the exact generated report row ID embedded via a fast check or count.
-        next_hint = int(db.execute(select(func.coalesce(func.max(Report.id), 0))).scalar_one()) + 1
+        # Allocate the real database primary key inside this uncommitted transaction
+        # using a constraint-valid placeholder (ck_reports_ready_consistency allows
+        # status='failed' with NULL file columns and a non-null error_message).
+        # No other session observes this row before commit, and the exact assigned
+        # report.id is embedded in the generated artifact before transitioning to 'ready'.
+        report = Report(
+            organization_id=org.id,
+            job_id=job.id,
+            format=fmt.value,
+            status=ReportStatus.FAILED.value,
+            storage_key=None,
+            download_filename=download_filename,
+            file_size_bytes=None,
+            file_sha256=None,
+            row_limit_applied=None,
+            error_message="Report generation in progress.",
+            generated_by_id=actor.id,
+            created_at=now,
+            updated_at=now,
+        )
+        db.add(report)
+        db.flush()
+
         payload = _gather_report_payload(
             db,
-            report_id=next_hint,
+            report_id=report.id,
             org=org,
             job=job,
             generator_name=actor.full_name,
@@ -298,22 +316,12 @@ def create_report(
         sha256_hex = hashlib.sha256(artifact.content).hexdigest()
         size_bytes = len(artifact.content)
 
-        report = Report(
-            organization_id=org.id,
-            job_id=job.id,
-            format=fmt.value,
-            status=ReportStatus.READY.value,
-            storage_key=storage_key,
-            download_filename=download_filename,
-            file_size_bytes=size_bytes,
-            file_sha256=sha256_hex,
-            row_limit_applied=artifact.row_limit_applied,
-            error_message=None,
-            generated_by_id=actor.id,
-            created_at=now,
-            updated_at=now,
-        )
-        db.add(report)
+        report.status = ReportStatus.READY.value
+        report.storage_key = storage_key
+        report.file_size_bytes = size_bytes
+        report.file_sha256 = sha256_hex
+        report.row_limit_applied = artifact.row_limit_applied
+        report.error_message = None
         db.flush()
 
         record_audit_event(
