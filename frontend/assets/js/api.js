@@ -161,3 +161,110 @@ export async function apiRequest(
 
   return data;
 }
+
+export function uploadFile(path, formData, { org = true, onProgress = null, signal = undefined } = {}) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_BASE}${path}`, true);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader("Accept", "application/json");
+
+    if (org) {
+      const { activeOrganizationId } = getState();
+      if (!activeOrganizationId) {
+        reject(
+          new ApiError({
+            status: 400,
+            code: "organization_required",
+            message: "Select an organization workspace before uploading a dataset.",
+          })
+        );
+        return;
+      }
+      xhr.setRequestHeader("X-Organization-Id", String(activeOrganizationId));
+    }
+
+    const csrfToken = readCsrfCookie();
+    if (csrfToken) {
+      xhr.setRequestHeader("X-CSRF-Token", csrfToken);
+    }
+
+    if (xhr.upload && typeof onProgress === "function") {
+      xhr.upload.addEventListener("progress", (event) => {
+        if (event.lengthComputable) {
+          const pct = Math.min(100, Math.round((event.loaded / event.total) * 100));
+          onProgress(pct, event.loaded, event.total);
+        }
+      });
+    }
+
+    const onAbort = () => xhr.abort();
+    if (signal) {
+      if (signal.aborted) {
+        reject(new DOMException("Aborted", "AbortError"));
+        return;
+      }
+      signal.addEventListener("abort", onAbort, { once: true });
+    }
+
+    const cleanup = () => {
+      if (signal) signal.removeEventListener("abort", onAbort);
+    };
+
+    xhr.addEventListener("abort", () => {
+      cleanup();
+      reject(new DOMException("Aborted", "AbortError"));
+    });
+
+    xhr.addEventListener("error", () => {
+      cleanup();
+      reject(
+        new ApiError({
+          status: 0,
+          code: "network_error",
+          message: "Unable to reach the server. Check your connection and try again.",
+        })
+      );
+    });
+
+    xhr.addEventListener("load", () => {
+      cleanup();
+      const requestId = xhr.getResponseHeader("X-Request-ID") || "";
+      let data = null;
+      const contentType = xhr.getResponseHeader("content-type") || "";
+      if (contentType.includes("application/json") && xhr.responseText) {
+        try {
+          data = JSON.parse(xhr.responseText);
+        } catch (_err) {
+          data = null;
+        }
+      }
+
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(data);
+        return;
+      }
+
+      const errPayload = data && data.error ? data.error : null;
+      const apiErr = new ApiError({
+        status: xhr.status,
+        code: errPayload && errPayload.code ? errPayload.code : "request_failed",
+        message:
+          errPayload && errPayload.message
+            ? errPayload.message
+            : fallbackMessageForStatus(xhr.status),
+        details: errPayload && Array.isArray(errPayload.details) ? errPayload.details : [],
+        requestId: (errPayload && errPayload.request_id) || requestId,
+        retryAfter:
+          xhr.status === 429 ? parseRetryAfter(xhr.getResponseHeader("Retry-After")) : null,
+      });
+
+      if (xhr.status === 401 && unauthorizedHandler) {
+        unauthorizedHandler(apiErr);
+      }
+      reject(apiErr);
+    });
+
+    xhr.send(formData);
+  });
+}

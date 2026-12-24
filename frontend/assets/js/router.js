@@ -1,6 +1,9 @@
 /* Hash router with route params, guards, dirty-leave confirmation, and focus handling. */
 
 import { confirmDialog } from "./components/confirm-dialog.js";
+import { mountDatasetDetail } from "./pages/dataset-detail.js";
+import { mountDatasetUpload } from "./pages/dataset-upload.js";
+import { mountDatasets } from "./pages/datasets.js";
 import { mountOrganizationDetail } from "./pages/organization-detail.js";
 import { mountOrganizations } from "./pages/organizations.js";
 import { mountSettings } from "./pages/settings.js";
@@ -9,6 +12,14 @@ import { clear, el } from "./ui.js";
 
 const ROUTES = [
   { pattern: /^\/settings$/, title: "Account settings", mount: mountSettings },
+  { pattern: /^\/datasets$/, title: "Datasets", mount: mountDatasets },
+  { pattern: /^\/datasets\/upload$/, title: "Upload dataset", mount: mountDatasetUpload },
+  {
+    pattern: /^\/datasets\/(\d+)$/,
+    title: "Dataset details",
+    mount: mountDatasetDetail,
+    paramNames: ["datasetId"],
+  },
   { pattern: /^\/organizations$/, title: "Organizations", mount: mountOrganizations },
   {
     pattern: /^\/organizations\/(\d+)$/,

@@ -37,6 +37,10 @@ function mountAuthenticatedShell(shellRoot) {
   const avatarInitials = el("span", { className: "ds-avatar-initials" });
   const avatarName = el("span", { className: "d-none d-sm-inline" });
 
+  const datasetsLink = el("a", { href: "#/datasets", className: "ds-rail-link" }, [
+    icon("file-earmark-spreadsheet"),
+    el("span", {}, "Datasets"),
+  ]);
   const orgsLink = el("a", { href: "#/organizations", className: "ds-rail-link" }, [
     icon("building"),
     el("span", {}, "Organizations"),
@@ -58,6 +62,7 @@ function mountAuthenticatedShell(shellRoot) {
     ]),
     el("nav", { className: "ds-rail-nav" }, [
       el("div", { className: "ds-rail-section-label" }, "Workspace"),
+      datasetsLink,
       orgsLink,
       usersSectionLabel,
       usersLink,
@@ -239,6 +244,7 @@ function mountAuthenticatedShell(shellRoot) {
     contentRoot: mainContent,
     refreshSession,
     onRouteChange: (path) => {
+      datasetsLink.classList.toggle("is-active", path === "/datasets" || path.startsWith("/datasets/"));
       orgsLink.classList.toggle("is-active", path === "/organizations" || path.startsWith("/organizations/"));
       usersLink.classList.toggle("is-active", path === "/users");
       settingsLink.classList.toggle("is-active", path === "/settings");

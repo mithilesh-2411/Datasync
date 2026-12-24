@@ -48,3 +48,17 @@ export function isSafeInternalReturnTo(raw) {
   if (!raw || typeof raw !== "string") return false;
   return /^#\/[a-zA-Z0-9\-/_?=&%]*$/.test(raw);
 }
+
+export function formatBytes(bytes) {
+  const num = Number(bytes);
+  if (!Number.isFinite(num) || num < 0) return "—";
+  if (num < 1024) return `${num} B`;
+  const units = ["KB", "MB", "GB"];
+  let value = num / 1024;
+  let unitIdx = 0;
+  while (value >= 1024 && unitIdx < units.length - 1) {
+    value /= 1024;
+    unitIdx += 1;
+  }
+  return `${value.toFixed(value >= 10 ? 1 : 2)} ${units[unitIdx]}`;
+}
