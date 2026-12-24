@@ -1,0 +1,7 @@
+# Phase 2 runtime dependencies (pinned). FastAPI and the rest of the web stack arrive in Phase 3.
+SQLAlchemy==2.0.52
+alembic==1.20.1
+PyMySQL==1.2.4
+cryptography==49.0.0
+pydantic-settings==2.15.0
+python-dotenv==1.2.2

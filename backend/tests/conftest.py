@@ -1,0 +1,92 @@
+"""Shared pytest fixtures for schema tests.
+
+Tests run against a dedicated MySQL 8.4 schema supplied through
+``TEST_DATABASE_URL``. The session fixture wipes that schema and applies the
+Alembic migration once; every test then runs inside an outer transaction that
+is rolled back, keeping tests order-independent.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Iterator
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.orm import Session
+
+import app.models  # noqa: F401  (register all tables)
+from tests.helpers import alembic_config, drop_all_tables
+
+BACKEND_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ALEMBIC_INI = os.path.join(BACKEND_ROOT, "alembic.ini")
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    test_url = os.environ.get("TEST_DATABASE_URL")
+    if not test_url:
+        raise pytest.UsageError(
+            "TEST_DATABASE_URL is required for the Phase 2 schema tests. "
+            "Point it at a dedicated, disposable MySQL 8.4 schema."
+        )
+    # Keep anything that reads application settings pointed at the test schema,
+    # never at a developer's DATABASE_URL.
+    os.environ["DATABASE_URL"] = test_url
+    os.environ.setdefault("SQL_ECHO", "false")
+
+
+def _create_test_engine(url: str) -> Engine:
+    return create_engine(
+        url,
+        pool_pre_ping=True,
+        connect_args={
+            "charset": "utf8mb4",
+            "init_command": "SET time_zone = '+00:00'",
+        },
+    )
+
+
+@pytest.fixture(scope="session")
+def test_database_url() -> str:
+    return os.environ["TEST_DATABASE_URL"]
+
+
+@pytest.fixture(scope="session")
+def alembic_cfg(test_database_url: str) -> Config:
+    return alembic_config(test_database_url, ALEMBIC_INI)
+
+
+@pytest.fixture(scope="session")
+def engine(test_database_url: str, alembic_cfg: Config) -> Iterator[Engine]:
+    test_engine = _create_test_engine(test_database_url)
+    drop_all_tables(test_engine)
+    command.upgrade(alembic_cfg, "head")
+    try:
+        yield test_engine
+    finally:
+        test_engine.dispose()
+
+
+@pytest.fixture()
+def db(engine: Engine) -> Iterator[Session]:
+    connection = engine.connect()
+    outer = connection.begin()
+    session = Session(
+        bind=connection,
+        join_transaction_mode="create_savepoint",
+        expire_on_commit=False,
+    )
+    try:
+        yield session
+    finally:
+        session.close()
+        outer.rollback()
+        connection.close()
+
+
+@pytest.fixture()
+def mysql_version(engine: Engine) -> str:
+    with engine.connect() as connection:
+        return str(connection.execute(text("SELECT VERSION()")).scalar_one())
