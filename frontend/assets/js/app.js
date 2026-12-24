@@ -37,6 +37,10 @@ function mountAuthenticatedShell(shellRoot) {
   const avatarInitials = el("span", { className: "ds-avatar-initials" });
   const avatarName = el("span", { className: "d-none d-sm-inline" });
 
+  const dashboardLink = el("a", { href: "#/dashboard", className: "ds-rail-link" }, [
+    icon("speedometer2"),
+    el("span", {}, "Dashboard"),
+  ]);
   const datasetsLink = el("a", { href: "#/datasets", className: "ds-rail-link" }, [
     icon("file-earmark-spreadsheet"),
     el("span", {}, "Datasets"),
@@ -48,6 +52,10 @@ function mountAuthenticatedShell(shellRoot) {
   const reconLink = el("a", { href: "#/reconciliation", className: "ds-rail-link" }, [
     icon("arrow-left-right"),
     el("span", {}, "Reconciliation"),
+  ]);
+  const exceptionsLink = el("a", { href: "#/exceptions", className: "ds-rail-link" }, [
+    icon("exclamation-triangle"),
+    el("span", {}, "Exceptions"),
   ]);
   const orgsLink = el("a", { href: "#/organizations", className: "ds-rail-link" }, [
     icon("building"),
@@ -64,15 +72,17 @@ function mountAuthenticatedShell(shellRoot) {
   ]);
 
   const rail = el("aside", { className: "ds-rail", "aria-label": "Primary navigation" }, [
-    el("a", { href: "#/settings", className: "ds-rail-brand" }, [
+    el("a", { href: "#/dashboard", className: "ds-rail-brand" }, [
       el("img", { src: "/assets/img/brand-mark.svg", alt: "", width: 28, height: 28 }),
       el("span", {}, "DataSync Enterprise"),
     ]),
     el("nav", { className: "ds-rail-nav" }, [
       el("div", { className: "ds-rail-section-label" }, "Workspace"),
+      dashboardLink,
       datasetsLink,
       mappingsLink,
       reconLink,
+      exceptionsLink,
       orgsLink,
       usersSectionLabel,
       usersLink,
@@ -254,9 +264,11 @@ function mountAuthenticatedShell(shellRoot) {
     contentRoot: mainContent,
     refreshSession,
     onRouteChange: (path) => {
+      dashboardLink.classList.toggle("is-active", path === "/dashboard");
       datasetsLink.classList.toggle("is-active", path === "/datasets" || path.startsWith("/datasets/"));
       mappingsLink.classList.toggle("is-active", path === "/mappings" || path.startsWith("/mappings/"));
       reconLink.classList.toggle("is-active", path === "/reconciliation" || path.startsWith("/reconciliation/"));
+      exceptionsLink.classList.toggle("is-active", path === "/exceptions" || path.startsWith("/exceptions/"));
       orgsLink.classList.toggle("is-active", path === "/organizations" || path.startsWith("/organizations/"));
       usersLink.classList.toggle("is-active", path === "/users");
       settingsLink.classList.toggle("is-active", path === "/settings");
@@ -282,7 +294,7 @@ async function init() {
     try {
       const existing = await apiRequest("GET", "/auth/me", { skipUnauthorized: true });
       if (existing && existing.user) {
-        window.location.replace("/index.html#/settings");
+        window.location.replace("/index.html#/dashboard");
         return;
       }
     } catch (_err) {

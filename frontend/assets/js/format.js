@@ -179,3 +179,54 @@ export function formatUtcTitle(isoString) {
   if (Number.isNaN(parsed.getTime())) return String(isoString);
   return parsed.toISOString();
 }
+
+const EXCEPTION_CATEGORY_META = {
+  field_mismatch: { label: "Field mismatch", icon: "exclamation-triangle", tone: "warning" },
+  missing_in_a: { label: "Missing in A", icon: "dash-circle", tone: "danger" },
+  missing_in_b: { label: "Missing in B", icon: "dash-circle", tone: "danger" },
+  duplicate_key: { label: "Duplicate key", icon: "files", tone: "duplicate" },
+  invalid_data: { label: "Invalid data", icon: "exclamation-octagon", tone: "danger" },
+  unprocessed: { label: "Unprocessed", icon: "slash-circle", tone: "neutral" },
+};
+
+export const EXCEPTION_CATEGORY_OPTIONS = Object.entries(EXCEPTION_CATEGORY_META).map(([value, meta]) => ({
+  value,
+  label: meta.label,
+}));
+
+export const EXCEPTION_STATUS_OPTIONS = Object.entries(EXCEPTION_STATUS_META).map(([value, meta]) => ({
+  value,
+  label: meta.label,
+}));
+
+export function exceptionCategoryMeta(category) {
+  return (
+    EXCEPTION_CATEGORY_META[category] || {
+      label: String(category || "Unknown"),
+      icon: "question-circle",
+      tone: "neutral",
+    }
+  );
+}
+
+export function formatShortDate(dateStr) {
+  if (!dateStr) return "";
+  const parsed = new Date(`${dateStr}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return String(dateStr);
+  try {
+    return parsed.toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
+  } catch (_err) {
+    return String(dateStr);
+  }
+}
+
+export function formatRelativeTime(isoString) {
+  if (!isoString) return "—";
+  const parsed = new Date(isoString);
+  if (Number.isNaN(parsed.getTime())) return String(isoString);
+  const diffSec = Math.round((Date.now() - parsed.getTime()) / 1000);
+  if (diffSec < 60) return "just now";
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  return `${Math.floor(diffSec / 86400)}d ago`;
+}

@@ -1,9 +1,12 @@
 /* Hash router with route params, guards, dirty-leave confirmation, and focus handling. */
 
 import { confirmDialog } from "./components/confirm-dialog.js";
+import { mountDashboard } from "./pages/dashboard.js";
 import { mountDatasetDetail } from "./pages/dataset-detail.js";
 import { mountDatasetUpload } from "./pages/dataset-upload.js";
 import { mountDatasets } from "./pages/datasets.js";
+import { mountExceptionDetail } from "./pages/exception-detail.js";
+import { mountExceptions } from "./pages/exceptions.js";
 import { mountMappingDetail } from "./pages/mapping-detail.js";
 import { mountMappingEdit } from "./pages/mapping-edit.js";
 import { mountMappings } from "./pages/mappings.js";
@@ -17,6 +20,7 @@ import { mountUsers } from "./pages/users.js";
 import { clear, el } from "./ui.js";
 
 const ROUTES = [
+  { pattern: /^\/dashboard$/, title: "Dashboard", mount: mountDashboard },
   { pattern: /^\/settings$/, title: "Account settings", mount: mountSettings },
   { pattern: /^\/datasets$/, title: "Datasets", mount: mountDatasets },
   { pattern: /^\/datasets\/upload$/, title: "Upload dataset", mount: mountDatasetUpload },
@@ -48,6 +52,13 @@ const ROUTES = [
     mount: mountReconciliationDetail,
     paramNames: ["jobId"],
   },
+  { pattern: /^\/exceptions$/, title: "Exceptions", mount: mountExceptions },
+  {
+    pattern: /^\/exceptions\/(\d+)$/,
+    title: "Exception case",
+    mount: mountExceptionDetail,
+    paramNames: ["exceptionId"],
+  },
   { pattern: /^\/organizations$/, title: "Organizations", mount: mountOrganizations },
   {
     pattern: /^\/organizations\/(\d+)$/,
@@ -61,7 +72,7 @@ const ROUTES = [
 export function createRouter({ contentRoot, onRouteChange, onLogout, refreshSession }) {
   let activeCleanup = null;
   let isDirty = false;
-  let currentPath = "/settings";
+  let currentPath = "/dashboard";
 
   const setDirty = (flag) => {
     isDirty = Boolean(flag);
@@ -74,7 +85,7 @@ export function createRouter({ contentRoot, onRouteChange, onLogout, refreshSess
         el("div", { className: "ds-state-block" }, [
           el("h1", { id: "page-heading", tabindex: "-1" }, "Page not found"),
           el("p", { className: "ds-meta mt-2" }, "The requested view is not available."),
-          el("a", { href: "#/settings", className: "btn ds-btn-primary btn-sm mt-2" }, "Go to Account settings"),
+          el("a", { href: "#/dashboard", className: "btn ds-btn-primary btn-sm mt-2" }, "Go to Dashboard"),
         ]),
       ])
     );
@@ -98,9 +109,9 @@ export function createRouter({ contentRoot, onRouteChange, onLogout, refreshSess
   };
 
   const navigateTo = async (force = false) => {
-    const rawHash = window.location.hash || "#/settings";
-    const path = rawHash.startsWith("#") ? rawHash.slice(1).split("?")[0] : "/settings";
-    const normalized = path || "/settings";
+    const rawHash = window.location.hash || "#/dashboard";
+    const path = rawHash.startsWith("#") ? rawHash.slice(1).split("?")[0] : "/dashboard";
+    const normalized = path || "/dashboard";
 
     if (!force && isDirty && normalized !== currentPath) {
       const ok = await confirmDialog({
@@ -122,7 +133,7 @@ export function createRouter({ contentRoot, onRouteChange, onLogout, refreshSess
     }
 
     if (normalized === "/") {
-      window.location.hash = "#/settings";
+      window.location.hash = "#/dashboard";
       return;
     }
 

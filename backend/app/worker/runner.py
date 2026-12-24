@@ -12,8 +12,11 @@ from app.core.clock import Clock, utcnow
 from app.core.config import Settings
 from app.engine import reconcile
 from app.engine.types import EngineConfigError
+from app.models.identity import User
+from app.models.reconciliation import ReconciliationJob
 from app.processing.storage import LocalFileStorage
 from app.processing.tabular import TabularLimits, inspect_header, iter_rows
+from app.services.notification_service import notify_reconciliation_outcome
 from app.worker.queue import (
     ClaimedJob,
     PermanentJobError,
@@ -55,6 +58,52 @@ def _load_snapshot_rows(
     return rows
 
 
+def _notify_terminal_job(
+    session_factory: sessionmaker[Session],
+    *,
+    job_id: int,
+    settings: Settings,
+    succeeded: bool,
+    clock: Clock,
+) -> None:
+    """Best-effort post-commit notification once a job reaches a terminal state."""
+
+    try:
+        with session_factory() as db:
+            job = db.get(ReconciliationJob, job_id)
+            if job is None:
+                return
+            creator = db.get(User, job.created_by_id)
+            if creator is None:
+                return
+            org_id = job.organization_id
+            job_name = job.name
+            summary = (
+                f"Results: {job.result_count} groups ({job.matched_count} matched)."
+                if succeeded
+                else (job.error_message or "The job terminated before completing.")
+            )
+            uid, email, full_name = creator.id, creator.email, creator.full_name
+        notify_reconciliation_outcome(
+            session_factory,
+            settings=settings,
+            organization_id=org_id,
+            recipient_user_id=uid,
+            recipient_email=email,
+            recipient_name=full_name,
+            job_id=job_id,
+            job_name=job_name,
+            succeeded=succeeded,
+            summary_text=summary,
+            clock=clock,
+        )
+    except Exception as exc:
+        logger.warning(
+            "Post-job notification dispatch failed",
+            extra={"job_id": job_id, "error_type": type(exc).__name__},
+        )
+
+
 def process_claimed_job(
     session_factory: sessionmaker[Session],
     *,
@@ -93,6 +142,14 @@ def process_claimed_job(
             outcome=outcome,
             now=clock(),
         )
+        if committed:
+            _notify_terminal_job(
+                session_factory,
+                job_id=claimed.id,
+                settings=settings,
+                succeeded=True,
+                clock=clock,
+            )
         return "completed" if committed else "ownership_lost"
     except Exception as exc:
         logger.warning(
@@ -111,6 +168,14 @@ def process_claimed_job(
             backoff_base_seconds=settings.worker_retry_backoff_base_seconds,
             now=clock(),
         )
+        if status == "failed":
+            _notify_terminal_job(
+                session_factory,
+                job_id=claimed.id,
+                settings=settings,
+                succeeded=False,
+                clock=clock,
+            )
         return status or "ownership_lost"
 
 

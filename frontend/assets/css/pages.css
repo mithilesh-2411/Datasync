@@ -368,3 +368,135 @@
   opacity: 0.55;
   transition: opacity 0.15s ease;
 }
+
+/* Phase 9 — Analytics Dashboard & Exception Management */
+.ds-ledger-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--ds-space-2);
+}
+
+.ds-ledger-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: var(--ds-space-3);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-sm);
+  background-color: var(--ds-surface-2);
+  text-decoration: none;
+  color: var(--ds-ink);
+}
+
+a.ds-ledger-tile:hover {
+  border-color: var(--ds-primary);
+  background-color: var(--ds-surface);
+}
+
+.ds-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ds-space-4);
+}
+
+.ds-chart-card-wide {
+  grid-column: 1 / -1;
+}
+
+.ds-chart-canvas-wrap {
+  position: relative;
+  height: 260px;
+  width: 100%;
+}
+
+.ds-case-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2.5fr) minmax(300px, 1fr);
+  gap: var(--ds-space-4);
+  align-items: start;
+}
+
+.ds-case-sticky {
+  position: sticky;
+  top: var(--ds-space-4);
+}
+
+@media (max-width: 1199.98px) {
+  .ds-charts-grid {
+    grid-template-columns: 1fr;
+  }
+  .ds-case-grid {
+    grid-template-columns: 1fr;
+  }
+  .ds-case-sticky {
+    position: static;
+  }
+}
+
+.ds-timeline {
+  list-style: none;
+  padding-left: 0;
+  margin-bottom: 0;
+  display: grid;
+  gap: var(--ds-space-3);
+}
+
+.ds-timeline-item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: var(--ds-space-2);
+  align-items: start;
+  padding-bottom: var(--ds-space-3);
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.ds-timeline-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.ds-timeline-note {
+  margin-top: 0.35rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--ds-border);
+  background-color: var(--ds-surface-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.875rem;
+}
+
+.ds-comment-card {
+  padding: var(--ds-space-3);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-sm);
+  background-color: var(--ds-surface-2);
+  margin-bottom: var(--ds-space-2);
+}
+
+.ds-comment-body {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ds-tablist {
+  display: flex;
+  gap: var(--ds-space-1);
+  border-bottom: 1px solid var(--ds-border);
+  margin-bottom: var(--ds-space-3);
+}
+
+.ds-tab-btn {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: 0.5rem 0.85rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--ds-ink-muted);
+  cursor: pointer;
+}
+
+.ds-tab-btn[aria-selected="true"] {
+  color: var(--ds-primary);
+  border-bottom-color: var(--ds-primary);
+}
