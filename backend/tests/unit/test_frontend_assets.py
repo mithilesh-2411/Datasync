@@ -81,3 +81,32 @@ def test_design_tokens_and_theme_init_contract() -> None:
     assert "datasync.theme" in theme_init
     assert "data-theme" in theme_init
     assert "data-bs-theme" in theme_init
+
+
+def test_first_party_frontend_has_no_unsafe_dom_sinks_or_inline_scripts() -> None:
+    forbidden_js_patterns = (
+        r"\.innerHTML\s*=",
+        r"\.outerHTML\s*=",
+        r"insertAdjacentHTML\s*\(",
+        r"document\.write\s*\(",
+        r"\beval\s*\(",
+        r"new\s+Function\s*\(",
+    )
+    js_files = [p for p in FRONTEND_DIR.rglob("*.js") if "vendor" not in p.parts]
+    html_files = list(FRONTEND_DIR.glob("*.html"))
+    assert len(html_files) == 3  # login.html, register.html, index.html
+
+    for path in js_files:
+        text = path.read_text(encoding="utf-8")
+        for pat in forbidden_js_patterns:
+            assert re.search(pat, text) is None, f"Unsafe DOM sink {pat} in {path.relative_to(REPO_ROOT)}"
+
+    for path in html_files:
+        text = path.read_text(encoding="utf-8")
+        assert re.search(r"<script(?![^>]*\bsrc=)[^>]*>", text, re.IGNORECASE) is None, (
+            f"Inline <script> found in {path.name}"
+        )
+        assert re.search(r"\son[a-z]+\s*=", text, re.IGNORECASE) is None, (
+            f"Inline event handler found in {path.name}"
+        )
+

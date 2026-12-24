@@ -1,0 +1,203 @@
+/* DataSync Enterprise — Application shell, ledger rail, top bar, and grid layout */
+
+.ds-shell {
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--ds-canvas);
+}
+
+.ds-rail {
+  width: var(--ds-sidebar-width);
+  flex-shrink: 0;
+  background-color: var(--ds-rail);
+  color: var(--ds-rail-ink);
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--ds-rail-2);
+}
+
+.ds-rail-brand {
+  height: var(--ds-topbar-height);
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  padding: 0 var(--ds-space-5);
+  border-bottom: 1px solid var(--ds-rail-2);
+  color: var(--ds-rail-ink);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+.ds-rail-brand:hover {
+  color: var(--ds-rail-ink);
+  text-decoration: none;
+}
+
+.ds-rail-nav {
+  flex: 1;
+  padding: var(--ds-space-4) var(--ds-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-1);
+}
+
+.ds-rail-section-label {
+  padding: var(--ds-space-3) var(--ds-space-3) var(--ds-space-1);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ds-rail-muted);
+}
+
+.ds-rail-link {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border-radius: var(--ds-radius-sm);
+  color: var(--ds-rail-muted);
+  font-size: 14px;
+  font-weight: 500;
+  border-left: 3px solid transparent;
+  transition: background-color var(--ds-duration) var(--ds-ease), color var(--ds-duration) var(--ds-ease);
+}
+
+.ds-rail-link:hover {
+  background-color: var(--ds-rail-2);
+  color: var(--ds-rail-ink);
+  text-decoration: none;
+}
+
+.ds-rail-link.is-active {
+  background-color: var(--ds-rail-2);
+  color: var(--ds-rail-ink);
+  border-left-color: var(--ds-accent);
+  font-weight: 600;
+}
+
+.ds-rail-footer {
+  padding: var(--ds-space-4) var(--ds-space-5);
+  border-top: 1px solid var(--ds-rail-2);
+  font-size: 12.5px;
+  color: var(--ds-rail-muted);
+}
+
+.ds-rail-user-name {
+  color: var(--ds-rail-ink);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-rail-user-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-main-column {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ds-topbar {
+  height: var(--ds-topbar-height);
+  background-color: var(--ds-surface);
+  border-bottom: 1px solid var(--ds-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+  padding: 0 var(--ds-page-gutter);
+}
+
+.ds-topbar-left,
+.ds-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
+  min-width: 0;
+}
+
+.ds-workspace-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ds-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-content {
+  flex: 1;
+  width: 100%;
+  max-width: var(--ds-content-max-width);
+  margin: 0 auto;
+  padding: var(--ds-space-5) var(--ds-page-gutter) var(--ds-space-7);
+}
+
+.ds-page-header {
+  margin-bottom: var(--ds-space-5);
+}
+
+.ds-eyebrow {
+  font-size: 11.5px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ds-ink-muted);
+  margin-bottom: var(--ds-space-1);
+}
+
+.ds-page-subtitle {
+  margin-top: var(--ds-space-2);
+  color: var(--ds-ink-muted);
+  max-width: 68ch;
+}
+
+.ds-mobile-nav-btn {
+  display: none;
+}
+
+.ds-rail-backdrop {
+  display: none;
+}
+
+@media (max-width: 1199.98px) and (min-width: 992px) {
+  .ds-rail {
+    width: var(--ds-sidebar-width-md);
+  }
+}
+
+@media (max-width: 991.98px) {
+  .ds-mobile-nav-btn {
+    display: inline-flex;
+  }
+
+  .ds-rail {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 1045;
+    transform: translateX(-100%);
+    transition: transform var(--ds-duration) var(--ds-ease);
+    box-shadow: var(--ds-shadow-popover);
+  }
+
+  .ds-rail.is-open {
+    transform: translateX(0);
+  }
+
+  .ds-rail-backdrop.is-open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1040;
+    background-color: rgba(10, 20, 17, 0.45);
+  }
+}
