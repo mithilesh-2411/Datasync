@@ -1,19 +1,28 @@
 [project]
 name = "datasync-backend"
-version = "0.2.0"
-description = "DataSync Enterprise backend - Phase 2 database schema foundation"
+version = "0.3.0"
+description = "DataSync Enterprise backend - Phase 3 backend foundation"
 requires-python = ">=3.12"
 dependencies = [
     "SQLAlchemy==2.0.52",
     "alembic==1.20.1",
     "PyMySQL==1.2.4",
     "cryptography==49.0.0",
+    "pydantic==2.11.7",
     "pydantic-settings==2.15.0",
     "python-dotenv==1.2.2",
+    "fastapi==0.141.1",
+    "uvicorn==0.52.4",
+    "argon2-cffi==25.1.0",
+    "PyJWT==2.15.1",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest==9.2.0"]
+dev = [
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "httpx==0.28.1",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

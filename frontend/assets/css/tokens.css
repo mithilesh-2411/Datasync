@@ -1,0 +1,217 @@
+/* DataSync Enterprise — Design Tokens
+ * Source of truth: docs/phase-01/05-ui-blueprint.md §2
+ * Self-hosted webfonts (no external CDN URLs).
+ */
+
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../vendor/fonts/manrope/manrope-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../vendor/fonts/manrope/manrope-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../vendor/fonts/manrope/manrope-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../vendor/fonts/manrope/manrope-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../vendor/fonts/jetbrains-mono/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../vendor/fonts/jetbrains-mono/jetbrains-mono-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../vendor/fonts/jetbrains-mono/jetbrains-mono-latin-600-normal.woff2") format("woff2");
+}
+
+:root,
+[data-theme="light"] {
+  /* Core surfaces and ink */
+  --ds-canvas: #F4F0E6;
+  --ds-surface: #FFFCF6;
+  --ds-surface-2: #F8F2E6;
+  --ds-ink: #14231F;
+  --ds-ink-muted: #4F625C;
+  --ds-border: #D6CEBD;
+  --ds-border-strong: #AFA592;
+
+  /* Ledger rail (sidebar) */
+  --ds-rail: #0D2B24;
+  --ds-rail-2: #123A31;
+  --ds-rail-ink: #E8F1EC;
+  --ds-rail-muted: #A7C0B6;
+
+  /* Brand & emphasis */
+  --ds-primary: #0B5D52;
+  --ds-primary-hover: #08483F;
+  --ds-primary-ink: #FFFFFF;
+  --ds-accent: #C97A14;
+  --ds-focus: #0B5D52;
+  --ds-focus-on-rail: #F2B65A;
+
+  /* Status pairs (foreground / tinted background) */
+  --ds-success-fg: #14633F;
+  --ds-success-bg: #E3F3EA;
+  --ds-warning-fg: #8A4F05;
+  --ds-warning-bg: #FBEED9;
+  --ds-danger-fg: #9F2A22;
+  --ds-danger-bg: #F9E7E4;
+  --ds-info-fg: #1D5D8C;
+  --ds-info-bg: #E7F1F8;
+  --ds-duplicate-fg: #5E3A84;
+  --ds-duplicate-bg: #F0E8F7;
+  --ds-neutral-fg: #4F625C;
+  --ds-neutral-bg: #ECE8DE;
+
+  /* Chart series palette */
+  --ds-chart-1: #0B5D52;
+  --ds-chart-2: #1D5D8C;
+  --ds-chart-3: #C97A14;
+  --ds-chart-4: #9F2A22;
+  --ds-chart-5: #5E3A84;
+  --ds-chart-6: #4F625C;
+
+  /* Typography */
+  --ds-font-sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ds-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Spacing scale */
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 24px;
+  --ds-space-6: 32px;
+  --ds-space-7: 48px;
+  --ds-space-8: 64px;
+
+  /* Layout metrics */
+  --ds-sidebar-width: 248px;
+  --ds-sidebar-width-md: 224px;
+  --ds-topbar-height: 64px;
+  --ds-content-max-width: 1600px;
+  --ds-page-gutter: 24px;
+
+  /* Radii & elevation */
+  --ds-radius-sm: 4px;
+  --ds-radius-md: 8px;
+  --ds-radius-pill: 999px;
+  --ds-shadow-popover: 0 8px 24px rgba(20, 35, 31, 0.14);
+
+  /* Motion */
+  --ds-ease: cubic-bezier(0.2, 0, 0, 1);
+  --ds-duration: 140ms;
+
+  /* Ruled-line decorative pattern (CSS-only, no external image) */
+  --ds-ruled-line-color: rgba(20, 35, 31, 0.045);
+
+  /* Bootstrap 5 variable mappings */
+  --bs-body-bg: var(--ds-canvas);
+  --bs-body-color: var(--ds-ink);
+  --bs-body-font-family: var(--ds-font-sans);
+  --bs-body-font-size: 0.875rem;
+  --bs-body-line-height: 1.5714;
+  --bs-border-color: var(--ds-border);
+  --bs-secondary-color: var(--ds-ink-muted);
+  --bs-tertiary-bg: var(--ds-surface-2);
+  --bs-primary: var(--ds-primary);
+  --bs-link-color: var(--ds-primary);
+  --bs-link-hover-color: var(--ds-primary-hover);
+  --bs-border-radius: var(--ds-radius-sm);
+  --bs-border-radius-lg: var(--ds-radius-md);
+}
+
+[data-theme="dark"] {
+  --ds-canvas: #0A1411;
+  --ds-surface: #101D18;
+  --ds-surface-2: #162620;
+  --ds-ink: #EAF2ED;
+  --ds-ink-muted: #A9BBB3;
+  --ds-border: #293C34;
+  --ds-border-strong: #415B50;
+
+  --ds-rail: #07110E;
+  --ds-rail-2: #0D1D18;
+  --ds-rail-ink: #EAF2ED;
+  --ds-rail-muted: #96AEA4;
+
+  --ds-primary: #5FC9B7;
+  --ds-primary-hover: #7AD7C7;
+  --ds-primary-ink: #05201B;
+  --ds-accent: #F0B45B;
+  --ds-focus: #7DD3C4;
+  --ds-focus-on-rail: #F2B65A;
+
+  --ds-success-fg: #7DD9A8;
+  --ds-success-bg: #123326;
+  --ds-warning-fg: #F2C170;
+  --ds-warning-bg: #3A2A12;
+  --ds-danger-fg: #F4A29B;
+  --ds-danger-bg: #3B1C1A;
+  --ds-info-fg: #8CC8EF;
+  --ds-info-bg: #142B3A;
+  --ds-duplicate-fg: #CBB0E8;
+  --ds-duplicate-bg: #2C2038;
+  --ds-neutral-fg: #C2D0C9;
+  --ds-neutral-bg: #22332C;
+
+  --ds-chart-1: #5FC9B7;
+  --ds-chart-2: #8CC8EF;
+  --ds-chart-3: #F0B45B;
+  --ds-chart-4: #F4A29B;
+  --ds-chart-5: #CBB0E8;
+  --ds-chart-6: #C2D0C9;
+
+  --ds-shadow-popover: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --ds-ruled-line-color: rgba(234, 242, 237, 0.04);
+
+  --bs-body-bg: var(--ds-canvas);
+  --bs-body-color: var(--ds-ink);
+  --bs-border-color: var(--ds-border);
+  --bs-secondary-color: var(--ds-ink-muted);
+  --bs-tertiary-bg: var(--ds-surface-2);
+  --bs-primary: var(--ds-primary);
+  --bs-link-color: var(--ds-primary);
+  --bs-link-hover-color: var(--ds-primary-hover);
+}
+
+@media (max-width: 991.98px) {
+  :root {
+    --ds-page-gutter: 16px;
+  }
+}

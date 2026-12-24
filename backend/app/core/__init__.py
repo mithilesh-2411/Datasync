@@ -1,1 +1,1 @@
-"""Core configuration and shared primitives (Phase 2 subset)."""
+"""Core application infrastructure (config, logging, errors, security, middleware)."""

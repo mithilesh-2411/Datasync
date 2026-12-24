@@ -1,0 +1,171 @@
+/* DataSync Enterprise — Base styles, typography, focus, and accessibility helpers */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--ds-font-sans);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 400;
+  color: var(--ds-ink);
+  background-color: var(--ds-canvas);
+  text-rendering: optimizeLegibility;
+}
+
+h1, .ds-page-title {
+  margin: 0;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--ds-ink);
+}
+
+h2, .ds-section-heading {
+  margin: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ds-ink);
+}
+
+h3, .ds-card-heading {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--ds-ink);
+}
+
+.ds-meta {
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--ds-ink-muted);
+}
+
+.ds-mono {
+  font-family: var(--ds-font-mono);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+
+.ds-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-kpi-value {
+  font-family: var(--ds-font-mono);
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-ink);
+}
+
+.ds-table-header {
+  font-family: var(--ds-font-sans);
+  font-size: 11.5px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ds-ink-muted);
+}
+
+a {
+  color: var(--ds-primary);
+  text-decoration: none;
+  transition: color var(--ds-duration) var(--ds-ease);
+}
+
+a:hover {
+  color: var(--ds-primary-hover);
+  text-decoration: underline;
+}
+
+/* Visible focus indicators on light/dark surfaces and ledger rail */
+:focus-visible {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: 2px;
+}
+
+.ds-rail :focus-visible {
+  outline: 2px solid var(--ds-focus-on-rail);
+  outline-offset: 2px;
+}
+
+/* Skip link for keyboard navigation */
+.ds-skip-link {
+  position: absolute;
+  top: -100px;
+  left: var(--ds-space-4);
+  z-index: 2000;
+  padding: var(--ds-space-2) var(--ds-space-4);
+  font-weight: 600;
+  color: var(--ds-primary-ink);
+  background-color: var(--ds-primary);
+  border-radius: var(--ds-radius-sm);
+}
+
+.ds-skip-link:focus {
+  top: var(--ds-space-2);
+}
+
+/* Screen-reader only utility */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Subtle CSS-only ruled-line background (auth panel & dashboard header strip) */
+.ds-ruled-surface {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 23px,
+    var(--ds-ruled-line-color) 23px,
+    var(--ds-ruled-line-color) 24px
+  );
+}
+
+@media (max-width: 767.98px) {
+  h1, .ds-page-title {
+    font-size: 24px;
+    line-height: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .ds-ruled-surface {
+    background-image: none;
+  }
+}

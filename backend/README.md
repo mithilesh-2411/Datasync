@@ -1,9 +1,12 @@
-# DataSync Enterprise — Backend (Phase 2)
+# DataSync Enterprise — Backend (Phase 3)
 
-This directory contains the Phase 2 database foundation: application settings for
-database connectivity, SQLAlchemy 2 models for all 19 tables, an Alembic initial
-migration, and pytest schema tests. No API endpoints, worker loop, reconciliation
-engine, or frontend code are part of this phase.
+This directory contains the Phase 2 database foundation (SQLAlchemy 2 models for
+all 19 application tables, Alembic initial migration, schema tests) and the
+Phase 3 backend foundation (full validated settings, structured JSON logging with
+secret redaction, error envelope handlers, request-ID middleware, Argon2id/JWT/CSRF/HMAC
+security primitives, fixed-window rate limiter, pagination helpers, FastAPI app
+factory, and `/health` + `/ready` probes). No product feature endpoints or UI pages
+are part of Phase 3.
 
 ## Requirements
 
@@ -62,9 +65,13 @@ Set these in the shell or in an untracked `backend/.env` file:
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `DATABASE_URL` | Yes for Alembic/application | SQLAlchemy URL for the application schema, e.g. `mysql+pymysql://datasync:PASSWORD@127.0.0.1:3307/datasync?charset=utf8mb4` |
-| `TEST_DATABASE_URL` | Yes for pytest | SQLAlchemy URL for the disposable test schema, e.g. `mysql+pymysql://datasync:PASSWORD@127.0.0.1:3307/datasync_test?charset=utf8mb4` |
+| `DATABASE_URL` | Yes | SQLAlchemy URL for the application schema, e.g. `mysql+pymysql://datasync:PASSWORD@127.0.0.1:3307/datasync?charset=utf8mb4` |
+| `SECRET_KEY` | Yes | Signing secret (min 32 bytes) for JWT, CSRF HMAC, and rate-limit key HMAC. Placeholder/weak values are refused when `APP_ENV=production`. |
+| `TEST_DATABASE_URL` | For schema tests | SQLAlchemy URL for the disposable test schema, e.g. `mysql+pymysql://datasync:PASSWORD@127.0.0.1:3307/datasync_test?charset=utf8mb4` |
+| `APP_ENV` | No (default `development`) | `development`, `test`, or `production` |
 | `SQL_ECHO` | No (default `false`) | Echo SQL statements when `true` |
+
+See the root [`.env.example`](../.env.example) for the complete Phase 3–12 environment surface.
 
 PowerShell example:
 
@@ -97,7 +104,13 @@ dropping an index that backs a foreign key.
 
 ## Tests
 
-Run from `backend/` with `TEST_DATABASE_URL` pointing at a disposable schema:
+Run Phase 3 unit tests (no MySQL server required) from `backend/`:
+
+```powershell
+python -m pytest tests/unit -v
+```
+
+Run the full suite including Phase 2 live MySQL schema tests with `TEST_DATABASE_URL` pointing at a disposable schema:
 
 ```powershell
 $env:TEST_DATABASE_URL = 'mysql+pymysql://datasync:PASSWORD@127.0.0.1:3307/datasync_test?charset=utf8mb4'

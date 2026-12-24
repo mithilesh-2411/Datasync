@@ -1,9 +1,8 @@
-"""Shared pytest fixtures for schema tests.
+"""Shared pytest fixtures for schema and application tests.
 
-Tests run against a dedicated MySQL 8.4 schema supplied through
-``TEST_DATABASE_URL``. The session fixture wipes that schema and applies the
-Alembic migration once; every test then runs inside an outer transaction that
-is rolled back, keeping tests order-independent.
+Schema tests run against a dedicated MySQL 8.4 schema supplied through
+``TEST_DATABASE_URL``. Unit tests under ``tests/unit/`` do not require a live
+database and run with ``pytest tests/unit``.
 """
 
 from __future__ import annotations
@@ -22,18 +21,17 @@ from tests.helpers import alembic_config, drop_all_tables
 
 BACKEND_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ALEMBIC_INI = os.path.join(BACKEND_ROOT, "alembic.ini")
+DEFAULT_TEST_SECRET = "test-secret-key-for-unit-tests-only-minimum-32-bytes"
 
 
 def pytest_configure(config: pytest.Config) -> None:
     test_url = os.environ.get("TEST_DATABASE_URL")
-    if not test_url:
-        raise pytest.UsageError(
-            "TEST_DATABASE_URL is required for the Phase 2 schema tests. "
-            "Point it at a dedicated, disposable MySQL 8.4 schema."
-        )
-    # Keep anything that reads application settings pointed at the test schema,
-    # never at a developer's DATABASE_URL.
-    os.environ["DATABASE_URL"] = test_url
+    if test_url:
+        # Keep anything that reads application settings pointed at the test schema,
+        # never at a developer's DATABASE_URL.
+        os.environ["DATABASE_URL"] = test_url
+    os.environ.setdefault("SECRET_KEY", DEFAULT_TEST_SECRET)
+    os.environ.setdefault("APP_ENV", "test")
     os.environ.setdefault("SQL_ECHO", "false")
 
 
@@ -50,7 +48,13 @@ def _create_test_engine(url: str) -> Engine:
 
 @pytest.fixture(scope="session")
 def test_database_url() -> str:
-    return os.environ["TEST_DATABASE_URL"]
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        pytest.fail(
+            "TEST_DATABASE_URL is required for database/schema tests. "
+            "Point it at a dedicated, disposable MySQL 8.4 schema, or run `pytest tests/unit`."
+        )
+    return url
 
 
 @pytest.fixture(scope="session")
