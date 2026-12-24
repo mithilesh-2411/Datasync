@@ -1,0 +1,198 @@
+# DataSync Enterprise — Production-Ready Docker Compose Stack
+# Only the `web` Nginx service publishes a host port. MySQL, API, and Worker
+# communicate strictly on the internal `datasync_net` bridge network.
+
+name: datasync-enterprise
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+      - --innodb-strict-mode=ON
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-datasync}
+      MYSQL_USER: ${MYSQL_USER:-datasync}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD must be set in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD must be set in .env}
+      TZ: UTC
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - datasync_net
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: "no"
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY must be set in .env}
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-datasync}:${MYSQL_PASSWORD:?MYSQL_PASSWORD must be set in .env}@db:3306/${MYSQL_DATABASE:-datasync}?charset=utf8mb4
+      DATA_DIR: /data
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      DOCS_ENABLED: ${DOCS_ENABLED:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - datasync_net
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command:
+      - uvicorn
+      - --factory
+      - app.main:create_app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --workers
+      - "${UVICORN_WORKERS:-2}"
+      - --proxy-headers
+      - --forwarded-allow-ips
+      - "*"
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY must be set in .env}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
+      JWT_ISSUER: ${JWT_ISSUER:-datasync-enterprise}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-datasync-api}
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-datasync}:${MYSQL_PASSWORD:?MYSQL_PASSWORD must be set in .env}@db:3306/${MYSQL_DATABASE:-datasync}?charset=utf8mb4
+      SQL_ECHO: "false"
+      DATA_DIR: /data
+      MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-25}
+      MAX_DATASET_ROWS: ${MAX_DATASET_ROWS:-100000}
+      MAX_DATASET_COLUMNS: ${MAX_DATASET_COLUMNS:-100}
+      MAX_CELL_LENGTH: ${MAX_CELL_LENGTH:-32767}
+      MAX_MAPPING_FIELDS: ${MAX_MAPPING_FIELDS:-50}
+      XLSX_MAX_UNCOMPRESSED_MB: ${XLSX_MAX_UNCOMPRESSED_MB:-200}
+      REPORT_PDF_MAX_DETAIL_ROWS: ${REPORT_PDF_MAX_DETAIL_ROWS:-500}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:8080"]}
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
+      DOCS_ENABLED: ${DOCS_ENABLED:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      RATE_LIMIT_LOGIN_EMAIL_PER_MINUTE: ${RATE_LIMIT_LOGIN_EMAIL_PER_MINUTE:-5}
+      RATE_LIMIT_LOGIN_IP_PER_MINUTE: ${RATE_LIMIT_LOGIN_IP_PER_MINUTE:-30}
+      RATE_LIMIT_REGISTER_PER_HOUR: ${RATE_LIMIT_REGISTER_PER_HOUR:-5}
+      RATE_LIMIT_PASSWORD_CHANGE_PER_15_MIN: ${RATE_LIMIT_PASSWORD_CHANGE_PER_15_MIN:-5}
+      RATE_LIMIT_UPLOAD_PER_HOUR: ${RATE_LIMIT_UPLOAD_PER_HOUR:-30}
+      RATE_LIMIT_RECONCILIATION_PER_HOUR: ${RATE_LIMIT_RECONCILIATION_PER_HOUR:-30}
+      RATE_LIMIT_REPORT_PER_HOUR: ${RATE_LIMIT_REPORT_PER_HOUR:-60}
+      SMTP_ENABLED: ${SMTP_ENABLED:-false}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      SMTP_TIMEOUT_SECONDS: ${SMTP_TIMEOUT_SECONDS:-10}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:8080}
+    volumes:
+      - datasync_files:/data
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - datasync_net
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=4)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["python", "-m", "app.worker"]
+    stop_grace_period: 30s
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY must be set in .env}
+      DATABASE_URL: mysql+pymysql://${MYSQL_USER:-datasync}:${MYSQL_PASSWORD:?MYSQL_PASSWORD must be set in .env}@db:3306/${MYSQL_DATABASE:-datasync}?charset=utf8mb4
+      SQL_ECHO: "false"
+      DATA_DIR: /data
+      MAX_DATASET_ROWS: ${MAX_DATASET_ROWS:-100000}
+      MAX_DATASET_COLUMNS: ${MAX_DATASET_COLUMNS:-100}
+      MAX_CELL_LENGTH: ${MAX_CELL_LENGTH:-32767}
+      XLSX_MAX_UNCOMPRESSED_MB: ${XLSX_MAX_UNCOMPRESSED_MB:-200}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      DOCS_ENABLED: ${DOCS_ENABLED:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      WORKER_POLL_INTERVAL_SECONDS: ${WORKER_POLL_INTERVAL_SECONDS:-2}
+      WORKER_STALE_AFTER_SECONDS: ${WORKER_STALE_AFTER_SECONDS:-1800}
+      WORKER_MAX_RETRIES: ${WORKER_MAX_RETRIES:-3}
+      WORKER_RETRY_BACKOFF_BASE_SECONDS: ${WORKER_RETRY_BACKOFF_BASE_SECONDS:-60}
+      SMTP_ENABLED: ${SMTP_ENABLED:-false}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      SMTP_TIMEOUT_SECONDS: ${SMTP_TIMEOUT_SECONDS:-10}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:8080}
+    volumes:
+      - datasync_files:/data
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    networks:
+      - datasync_net
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"from app.db.session import get_session_factory; from sqlalchemy import text; s=get_session_factory()(); s.execute(text('SELECT 1')); s.close()\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - datasync_net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/health >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  mysql_data:
+  datasync_files:
+
+networks:
+  datasync_net:
+    driver: bridge
