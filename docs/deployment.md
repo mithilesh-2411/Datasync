@@ -143,6 +143,9 @@ Back up `datasync_files` alongside MySQL so uploaded dataset evidence and genera
 - Keep `DOCS_ENABLED=false` in production.
 - Do not expose port `3306` or `8000` on the host network.
 - Restrict `CORS_ORIGINS` to exact production origins (wildcards are rejected).
+- Restrict `FORWARDED_ALLOW_IPS` to the exact Nginx reverse-proxy IP (`WEB_PROXY_IP=172.28.0.10` on `DOCKER_SUBNET=172.28.0.0/24`). Never use `"*"` in production.
+- Keep `TRUSTED_PROXY_HOPS` aligned with the number of trusted proxies in front of FastAPI (`1` for the bundled Nginx `web` service; increase if adding an external TLS terminator in front of `web`).
 - Run `api` and `worker` as the non-root `datasync` user (UID/GID `10001`).
 - Keep `SMTP_ENABLED=false` unless valid TLS-enabled SMTP credentials are configured.
 - Rotate `SECRET_KEY` carefully (rotation invalidates active sessions and CSRF tokens).
+- Security headers (including strict CSP `script-src 'self'; style-src 'self'`) are managed centrally in `deploy/nginx/security-headers.conf` and included in every Nginx location block that defines `add_header`.

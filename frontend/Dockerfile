@@ -4,8 +4,9 @@ FROM nginx:1.27-alpine
 # Remove default site configuration.
 RUN rm -f /etc/nginx/conf.d/default.conf
 
-# Copy hardened Nginx configuration and static frontend assets.
+# Copy hardened Nginx configuration, reusable header snippet, and static frontend assets.
 COPY deploy/nginx/nginx.conf /etc/nginx/nginx.conf
+COPY deploy/nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY deploy/nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY frontend/login.html frontend/register.html frontend/index.html /usr/share/nginx/html/
 COPY frontend/assets /usr/share/nginx/html/assets

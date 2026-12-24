@@ -18,6 +18,7 @@ def test_required_deployment_files_exist() -> None:
         REPO_ROOT / "docker-compose.yml",
         REPO_ROOT / ".env.example",
         REPO_ROOT / "deploy" / "nginx" / "nginx.conf",
+        REPO_ROOT / "deploy" / "nginx" / "security-headers.conf",
         REPO_ROOT / "deploy" / "nginx" / "default.conf",
         REPO_ROOT / "docs" / "deployment.md",
     ]
@@ -34,6 +35,9 @@ def test_backend_dockerfile_hardening_and_entrypoints() -> None:
     assert "app.main:create_app" in df
     assert "HEALTHCHECK" in df
     assert "--proxy-headers" in df
+    assert "FORWARDED_ALLOW_IPS=127.0.0.1" in df
+    assert '--forwarded-allow-ips", "*"' not in df
+    assert "--forwarded-allow-ips *" not in df
 
 
 def test_docker_compose_architecture_security_and_volumes() -> None:
@@ -58,6 +62,12 @@ def test_docker_compose_architecture_security_and_volumes() -> None:
     assert "${MYSQL_PASSWORD:?" in compose
     assert "${MYSQL_ROOT_PASSWORD:?" in compose
 
+    # Restricted forwarded-header trust pinned to web proxy IP (no wildcard)
+    assert "${FORWARDED_ALLOW_IPS:-172.28.0.10}" in compose
+    assert "ipv4_address: ${WEB_PROXY_IP:-172.28.0.10}" in compose
+    assert "subnet: ${DOCKER_SUBNET:-172.28.0.0/24}" in compose
+    assert '      - "*"' not in compose
+
     # Only web publishes a host port (no exposed 3306 or 8000 on host)
     assert '"3306:' not in compose
     assert "3306:3306" not in compose
@@ -65,12 +75,40 @@ def test_docker_compose_architecture_security_and_volumes() -> None:
     assert '${WEB_PORT:-8080}:80' in compose
 
 
-def test_nginx_config_security_headers_proxy_and_limits() -> None:
+def test_nginx_config_security_headers_inheritance_proxy_and_limits() -> None:
     main_conf = (REPO_ROOT / "deploy" / "nginx" / "nginx.conf").read_text(encoding="utf-8")
+    headers_conf = (REPO_ROOT / "deploy" / "nginx" / "security-headers.conf").read_text(encoding="utf-8")
     site_conf = (REPO_ROOT / "deploy" / "nginx" / "default.conf").read_text(encoding="utf-8")
+    web_df = (REPO_ROOT / "frontend" / "Dockerfile").read_text(encoding="utf-8")
 
     assert "server_tokens off;" in main_conf
     assert "include /etc/nginx/conf.d/*.conf;" in main_conf
+
+    # Snippet must be installed outside conf.d/ so it is never auto-included at http{} level.
+    assert "COPY deploy/nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf" in web_df
+
+    # Reusable snippet contains all 5 mandatory headers with strict script-src/style-src.
+    for hdr in (
+        "X-Content-Type-Options",
+        "X-Frame-Options",
+        "Referrer-Policy",
+        "Permissions-Policy",
+        "Content-Security-Policy",
+    ):
+        assert hdr in headers_conf
+    assert "script-src 'self';" in headers_conf
+    assert "style-src 'self';" in headers_conf
+    assert "default-src 'self';" in headers_conf
+    assert "unsafe-inline" not in headers_conf
+
+    # Every location block defining add_header must re-include the shared snippet.
+    snippet_inc = "include /etc/nginx/snippets/security-headers.conf;"
+    assert site_conf.count(snippet_inc) == 4  # server, /assets/vendor/, /assets/, \.html$
+    assert "add_header X-Content-Type-Options" not in site_conf
+    assert "add_header X-Frame-Options" not in site_conf
+    assert "add_header Referrer-Policy" not in site_conf
+    assert "add_header Permissions-Policy" not in site_conf
+    assert "add_header Content-Security-Policy" not in site_conf
 
     assert "upstream datasync_api" in site_conf
     assert "server api:8000;" in site_conf
@@ -78,9 +116,6 @@ def test_nginx_config_security_headers_proxy_and_limits() -> None:
     assert "proxy_read_timeout 120s;" in site_conf
     assert "X-Forwarded-For" in site_conf
     assert "X-Forwarded-Proto" in site_conf
-    assert "X-Content-Type-Options" in site_conf
-    assert "X-Frame-Options" in site_conf
-    assert "Content-Security-Policy" in site_conf
     assert "location ~ /\\." in site_conf
     assert "location /api/" in site_conf
     assert "location = /health" in site_conf
@@ -106,6 +141,9 @@ def test_env_example_contains_no_real_secrets_and_covers_settings() -> None:
         "MYSQL_ROOT_PASSWORD=",
         "WEB_PORT=",
         "UVICORN_WORKERS=",
+        "DOCKER_SUBNET=",
+        "WEB_PROXY_IP=",
+        "FORWARDED_ALLOW_IPS=",
     ):
         assert key in env_text, f"Missing {key} in .env.example"
 
