@@ -4,8 +4,14 @@ import { confirmDialog } from "./components/confirm-dialog.js";
 import { mountDatasetDetail } from "./pages/dataset-detail.js";
 import { mountDatasetUpload } from "./pages/dataset-upload.js";
 import { mountDatasets } from "./pages/datasets.js";
+import { mountMappingDetail } from "./pages/mapping-detail.js";
+import { mountMappingEdit } from "./pages/mapping-edit.js";
+import { mountMappings } from "./pages/mappings.js";
 import { mountOrganizationDetail } from "./pages/organization-detail.js";
 import { mountOrganizations } from "./pages/organizations.js";
+import { mountReconciliationDetail } from "./pages/reconciliation-detail.js";
+import { mountReconciliationList } from "./pages/reconciliation-list.js";
+import { mountReconciliationNew } from "./pages/reconciliation-new.js";
 import { mountSettings } from "./pages/settings.js";
 import { mountUsers } from "./pages/users.js";
 import { clear, el } from "./ui.js";
@@ -19,6 +25,28 @@ const ROUTES = [
     title: "Dataset details",
     mount: mountDatasetDetail,
     paramNames: ["datasetId"],
+  },
+  { pattern: /^\/mappings$/, title: "Column mappings", mount: mountMappings },
+  { pattern: /^\/mappings\/new$/, title: "New mapping", mount: mountMappingEdit },
+  {
+    pattern: /^\/mappings\/(\d+)\/edit$/,
+    title: "Edit mapping",
+    mount: mountMappingEdit,
+    paramNames: ["mappingId"],
+  },
+  {
+    pattern: /^\/mappings\/(\d+)$/,
+    title: "Mapping details",
+    mount: mountMappingDetail,
+    paramNames: ["mappingId"],
+  },
+  { pattern: /^\/reconciliation$/, title: "Reconciliation results", mount: mountReconciliationList },
+  { pattern: /^\/reconciliation\/new$/, title: "New reconciliation", mount: mountReconciliationNew },
+  {
+    pattern: /^\/reconciliation\/(\d+)$/,
+    title: "Reconciliation details",
+    mount: mountReconciliationDetail,
+    paramNames: ["jobId"],
   },
   { pattern: /^\/organizations$/, title: "Organizations", mount: mountOrganizations },
   {

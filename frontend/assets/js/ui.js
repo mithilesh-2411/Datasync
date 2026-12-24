@@ -1,6 +1,6 @@
 /* Safe DOM builders and UI helpers (zero innerHTML / no HTML string sinks). */
 
-const SAFE_ATTR_RE = /^(id|class|type|name|value|placeholder|for|role|title|href|src|alt|width|height|maxlength|minlength|autocomplete|tabindex|disabled|checked|required|readonly|selected|aria-[a-z-]+|data-[a-z-]+)$/;
+const SAFE_ATTR_RE = /^(id|class|type|name|value|placeholder|for|role|title|href|src|alt|width|height|maxlength|minlength|autocomplete|tabindex|disabled|checked|required|readonly|selected|list|inputmode|open|colspan|scope|target|rel|min|max|step|rows|aria-[a-z-]+|data-[a-z-]+)$/;
 
 export function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);

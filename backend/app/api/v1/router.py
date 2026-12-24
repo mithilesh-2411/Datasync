@@ -6,7 +6,9 @@ from fastapi import APIRouter
 
 from app.api.v1.endpoints.auth import router as auth_router
 from app.api.v1.endpoints.datasets import router as datasets_router
+from app.api.v1.endpoints.mappings import router as mappings_router
 from app.api.v1.endpoints.organizations import router as organizations_router
+from app.api.v1.endpoints.reconciliation import router as reconciliation_router
 from app.api.v1.endpoints.users import router as users_router
 
 api_v1_router = APIRouter(prefix="/api/v1")
@@ -14,3 +16,5 @@ api_v1_router.include_router(auth_router)
 api_v1_router.include_router(organizations_router)
 api_v1_router.include_router(users_router)
 api_v1_router.include_router(datasets_router)
+api_v1_router.include_router(mappings_router)
+api_v1_router.include_router(reconciliation_router)

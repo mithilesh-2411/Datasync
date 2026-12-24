@@ -181,3 +181,190 @@
     padding: var(--ds-space-5);
   }
 }
+
+/* Phase 8 — Column Mappings, Reconciliation Configuration & Results */
+.ds-mapping-field-card {
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-sm);
+  background-color: var(--ds-surface-2);
+  padding: var(--ds-space-3);
+  margin-bottom: var(--ds-space-3);
+}
+
+.ds-mapping-field-card.is-invalid {
+  border-color: var(--ds-danger-fg);
+}
+
+.ds-mapping-field-legend {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ds-ink);
+  float: none;
+  width: auto;
+  padding: 0;
+  margin-bottom: 0;
+}
+
+.ds-sticky-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  background-color: var(--ds-surface);
+  border-top: 1px solid var(--ds-border);
+  padding: var(--ds-space-3) var(--ds-space-4);
+  margin-top: var(--ds-space-4);
+  border-radius: 0 0 var(--ds-radius) var(--ds-radius);
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--ds-space-2);
+}
+
+.ds-recon-config-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  gap: var(--ds-space-4);
+  align-items: start;
+}
+
+.ds-review-sticky {
+  position: sticky;
+  top: var(--ds-space-4);
+}
+
+@media (max-width: 1199.98px) {
+  .ds-recon-config-grid {
+    grid-template-columns: 1fr;
+  }
+  .ds-review-sticky {
+    position: static;
+  }
+}
+
+.ds-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--ds-space-3);
+}
+
+.ds-kpi-card {
+  background-color: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius);
+  padding: var(--ds-space-3) var(--ds-space-4);
+}
+
+.ds-kpi-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ds-ink-muted);
+}
+
+.ds-kpi-value {
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ds-ink);
+  font-variant-numeric: tabular-nums;
+  margin-top: 0.25rem;
+}
+
+.ds-classification-strip {
+  display: flex;
+  gap: var(--ds-space-2);
+  overflow-x: auto;
+  padding-bottom: var(--ds-space-1);
+}
+
+.ds-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--ds-border);
+  background-color: var(--ds-surface);
+  color: var(--ds-ink);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ds-filter-chip:hover {
+  background-color: var(--ds-surface-2);
+}
+
+.ds-filter-chip[aria-pressed="true"] {
+  background-color: var(--ds-primary);
+  border-color: var(--ds-primary);
+  color: #ffffff;
+}
+
+.ds-key-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--ds-radius-xs, 4px);
+  background-color: var(--ds-surface-2);
+  border: 1px solid var(--ds-border);
+  font-family: var(--ds-font-mono);
+  font-size: 0.78rem;
+  color: var(--ds-ink);
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-detail-panel {
+  background-color: var(--ds-surface-2);
+  border-top: 1px solid var(--ds-border);
+  padding: var(--ds-space-3) var(--ds-space-4);
+}
+
+.ds-raw-value {
+  font-family: var(--ds-font-mono);
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ds-raw-empty {
+  color: var(--ds-ink-muted);
+  font-style: italic;
+  font-size: 0.8rem;
+}
+
+.ds-snapshot-panel {
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius);
+  background-color: var(--ds-surface);
+  margin-bottom: var(--ds-space-3);
+}
+
+.ds-snapshot-panel > summary {
+  padding: var(--ds-space-3) var(--ds-space-4);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ds-snapshot-panel > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ds-snapshot-body {
+  padding: 0 var(--ds-space-4) var(--ds-space-4);
+  border-top: 1px solid var(--ds-border);
+  padding-top: var(--ds-space-3);
+}
+
+.ds-is-dimmed {
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}

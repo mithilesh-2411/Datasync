@@ -41,6 +41,14 @@ function mountAuthenticatedShell(shellRoot) {
     icon("file-earmark-spreadsheet"),
     el("span", {}, "Datasets"),
   ]);
+  const mappingsLink = el("a", { href: "#/mappings", className: "ds-rail-link" }, [
+    icon("diagram-2"),
+    el("span", {}, "Column mappings"),
+  ]);
+  const reconLink = el("a", { href: "#/reconciliation", className: "ds-rail-link" }, [
+    icon("arrow-left-right"),
+    el("span", {}, "Reconciliation"),
+  ]);
   const orgsLink = el("a", { href: "#/organizations", className: "ds-rail-link" }, [
     icon("building"),
     el("span", {}, "Organizations"),
@@ -63,6 +71,8 @@ function mountAuthenticatedShell(shellRoot) {
     el("nav", { className: "ds-rail-nav" }, [
       el("div", { className: "ds-rail-section-label" }, "Workspace"),
       datasetsLink,
+      mappingsLink,
+      reconLink,
       orgsLink,
       usersSectionLabel,
       usersLink,
@@ -245,6 +255,8 @@ function mountAuthenticatedShell(shellRoot) {
     refreshSession,
     onRouteChange: (path) => {
       datasetsLink.classList.toggle("is-active", path === "/datasets" || path.startsWith("/datasets/"));
+      mappingsLink.classList.toggle("is-active", path === "/mappings" || path.startsWith("/mappings/"));
+      reconLink.classList.toggle("is-active", path === "/reconciliation" || path.startsWith("/reconciliation/"));
       orgsLink.classList.toggle("is-active", path === "/organizations" || path.startsWith("/organizations/"));
       usersLink.classList.toggle("is-active", path === "/users");
       settingsLink.classList.toggle("is-active", path === "/settings");
