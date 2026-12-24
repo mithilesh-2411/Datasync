@@ -1,16 +1,25 @@
-/* Hash router with guards, dirty-leave confirmation, focus, and title management.
- * In Phase 4, the authenticated default route is #/settings.
- */
+/* Hash router with route params, guards, dirty-leave confirmation, and focus handling. */
 
 import { confirmDialog } from "./components/confirm-dialog.js";
+import { mountOrganizationDetail } from "./pages/organization-detail.js";
+import { mountOrganizations } from "./pages/organizations.js";
 import { mountSettings } from "./pages/settings.js";
+import { mountUsers } from "./pages/users.js";
 import { clear, el } from "./ui.js";
 
 const ROUTES = [
-  { path: "/settings", title: "Account settings", mount: mountSettings },
+  { pattern: /^\/settings$/, title: "Account settings", mount: mountSettings },
+  { pattern: /^\/organizations$/, title: "Organizations", mount: mountOrganizations },
+  {
+    pattern: /^\/organizations\/(\d+)$/,
+    title: "Organization details",
+    mount: mountOrganizationDetail,
+    paramNames: ["orgId"],
+  },
+  { pattern: /^\/users$/, title: "User management", mount: mountUsers },
 ];
 
-export function createRouter({ contentRoot, onRouteChange, onLogout }) {
+export function createRouter({ contentRoot, onRouteChange, onLogout, refreshSession }) {
   let activeCleanup = null;
   let isDirty = false;
   let currentPath = "/settings";
@@ -33,6 +42,22 @@ export function createRouter({ contentRoot, onRouteChange, onLogout }) {
     document.title = "Not found — DataSync Enterprise";
   };
 
+  const matchRoute = (path) => {
+    for (const route of ROUTES) {
+      const match = route.pattern.exec(path);
+      if (match) {
+        const params = {};
+        if (route.paramNames) {
+          route.paramNames.forEach((name, idx) => {
+            params[name] = match[idx + 1];
+          });
+        }
+        return { route, params };
+      }
+    }
+    return null;
+  };
+
   const navigateTo = async (force = false) => {
     const rawHash = window.location.hash || "#/settings";
     const path = rawHash.startsWith("#") ? rawHash.slice(1).split("?")[0] : "/settings";
@@ -41,7 +66,7 @@ export function createRouter({ contentRoot, onRouteChange, onLogout }) {
     if (!force && isDirty && normalized !== currentPath) {
       const ok = await confirmDialog({
         title: "Discard unsaved changes?",
-        message: "You have unsaved profile changes. Leaving this page will discard them.",
+        message: "You have unsaved changes. Leaving this page will discard them.",
         confirmLabel: "Discard changes",
         danger: true,
       });
@@ -62,16 +87,23 @@ export function createRouter({ contentRoot, onRouteChange, onLogout }) {
       return;
     }
 
-    const match = ROUTES.find((r) => r.path === normalized);
+    const found = matchRoute(normalized);
     currentPath = normalized;
-    if (!match) {
+    if (!found) {
       renderNotFound();
       if (typeof onRouteChange === "function") onRouteChange(normalized);
       return;
     }
 
-    document.title = `${match.title} — DataSync Enterprise`;
-    activeCleanup = match.mount({ root: contentRoot, setDirty, onLogout }) || null;
+    document.title = `${found.route.title} — DataSync Enterprise`;
+    activeCleanup =
+      found.route.mount({
+        root: contentRoot,
+        params: found.params,
+        setDirty,
+        onLogout,
+        refreshSession,
+      }) || null;
     if (typeof onRouteChange === "function") onRouteChange(normalized);
 
     const heading = document.getElementById("page-heading");
@@ -93,6 +125,7 @@ export function createRouter({ contentRoot, onRouteChange, onLogout }) {
 
   return {
     start: () => navigateTo(true),
+    reload: () => navigateTo(true),
     destroy: () => {
       window.removeEventListener("hashchange", onHashChange);
       window.removeEventListener("beforeunload", onBeforeUnload);

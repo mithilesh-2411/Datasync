@@ -357,25 +357,32 @@ export function mountSettings({ root, setDirty, onLogout }) {
             isActive ? createBadge({ label: "Active", tone: "success", iconName: "check2" }) : null,
           ]),
           el("div", { className: "ds-mono ds-meta" }, m.organization_slug),
-          el("div", { className: "d-flex align-items-center justify-content-between gap-2 mt-1" }, [
+          el("div", { className: "d-flex align-items-center justify-content-between gap-2 mt-1 flex-wrap" }, [
             createBadge({ label: meta.label, tone: meta.tone, iconName: meta.icon }),
-            !isActive
-              ? el(
-                  "button",
-                  {
-                    type: "button",
-                    className: "btn ds-btn-secondary btn-sm",
-                    on: {
-                      click: () => {
-                        setActiveOrganization(m.organization_id);
-                        renderMemberships();
-                        showToast(`Working in ${m.organization_name}.`, { variant: "success" });
+            el("div", { className: "d-flex align-items-center gap-2" }, [
+              el(
+                "a",
+                { href: `#/organizations/${m.organization_id}`, className: "btn ds-btn-secondary btn-sm" },
+                "Open"
+              ),
+              !isActive
+                ? el(
+                    "button",
+                    {
+                      type: "button",
+                      className: "btn ds-btn-secondary btn-sm",
+                      on: {
+                        click: () => {
+                          setActiveOrganization(m.organization_id);
+                          renderMemberships();
+                          showToast(`Working in ${m.organization_name}.`, { variant: "success" });
+                        },
                       },
                     },
-                  },
-                  "Use organization"
-                )
-              : null,
+                    "Use organization"
+                  )
+                : null,
+            ]),
           ]),
         ])
       );
@@ -392,8 +399,20 @@ export function mountSettings({ root, setDirty, onLogout }) {
         click: async () => {
           refreshBtn.disabled = true;
           try {
-            const fresh = await apiRequest("GET", "/auth/me");
-            setAuthContext(fresh, { preferredOrgId: getState().activeOrganizationId });
+            const [fresh, orgsPage] = await Promise.all([
+              apiRequest("GET", "/auth/me"),
+              apiRequest("GET", "/organizations", { query: { page_size: 100 } }),
+            ]);
+            const memberships = (orgsPage && Array.isArray(orgsPage.items) ? orgsPage.items : []).map((org) => ({
+              organization_id: org.id,
+              organization_name: org.name,
+              organization_slug: org.slug,
+              role: org.role,
+            }));
+            setAuthContext(
+              { user: fresh.user, memberships },
+              { preferredOrgId: getState().activeOrganizationId }
+            );
             renderMemberships();
             showToast("Memberships refreshed.", { variant: "info" });
           } catch (err) {

@@ -5,7 +5,13 @@ import { showToast } from "./components/toast.js";
 import { mountLogin } from "./pages/login.js";
 import { mountRegister } from "./pages/register.js";
 import { createRouter } from "./router.js";
-import { clearSession, getActiveOrganization, getState, setAuthContext, subscribe } from "./state.js";
+import {
+  clearSession,
+  getState,
+  setActiveOrganization,
+  setAuthContext,
+  subscribe,
+} from "./state.js";
 import { getResolvedTheme, initThemeListener, toggleThemeLightDark } from "./theme.js";
 import { clear, el, icon, initialsForName } from "./ui.js";
 
@@ -23,19 +29,27 @@ function redirectToLogin(reason = "") {
 function mountAuthenticatedShell(shellRoot) {
   clear(shellRoot);
   let mobileOpen = false;
+  let router = null;
 
   const backdrop = el("div", { className: "ds-rail-backdrop" });
   const railName = el("div", { className: "ds-rail-user-name" });
   const railEmail = el("div", { className: "ds-rail-user-email" });
-  const workspaceLabel = el("div", { className: "ds-workspace-label" });
   const avatarInitials = el("span", { className: "ds-avatar-initials" });
   const avatarName = el("span", { className: "d-none d-sm-inline" });
 
-  const settingsLink = el(
-    "a",
-    { href: "#/settings", className: "ds-rail-link is-active" },
-    [icon("person-gear"), el("span", {}, "Account settings")]
-  );
+  const orgsLink = el("a", { href: "#/organizations", className: "ds-rail-link" }, [
+    icon("building"),
+    el("span", {}, "Organizations"),
+  ]);
+  const usersSectionLabel = el("div", { className: "ds-rail-section-label" }, "Administration");
+  const usersLink = el("a", { href: "#/users", className: "ds-rail-link" }, [
+    icon("people"),
+    el("span", {}, "User management"),
+  ]);
+  const settingsLink = el("a", { href: "#/settings", className: "ds-rail-link" }, [
+    icon("person-gear"),
+    el("span", {}, "Account settings"),
+  ]);
 
   const rail = el("aside", { className: "ds-rail", "aria-label": "Primary navigation" }, [
     el("a", { href: "#/settings", className: "ds-rail-brand" }, [
@@ -43,11 +57,50 @@ function mountAuthenticatedShell(shellRoot) {
       el("span", {}, "DataSync Enterprise"),
     ]),
     el("nav", { className: "ds-rail-nav" }, [
+      el("div", { className: "ds-rail-section-label" }, "Workspace"),
+      orgsLink,
+      usersSectionLabel,
+      usersLink,
       el("div", { className: "ds-rail-section-label" }, "Account"),
       settingsLink,
     ]),
     el("div", { className: "ds-rail-footer" }, [railName, railEmail]),
   ]);
+
+  const orgSelect = el("select", {
+    className: "form-select form-select-sm",
+    "aria-label": "Active organization",
+  });
+  const orgSwitcher = el("div", { className: "ds-org-switcher" }, [
+    icon("building"),
+    orgSelect,
+  ]);
+  orgSelect.addEventListener("change", () => {
+    const selectedId = Number(orgSelect.value);
+    if (!Number.isSafeInteger(selectedId) || selectedId <= 0) return;
+    if (setActiveOrganization(selectedId)) {
+      const selected = getState().memberships.find((m) => m.organization_id === selectedId);
+      if (selected) showToast(`Working in ${selected.organization_name}.`, { variant: "info" });
+      if (router) router.reload();
+    }
+  });
+
+  const refreshSession = async ({ preferredOrgId = null } = {}) => {
+    const [authCtx, orgsPage] = await Promise.all([
+      apiRequest("GET", "/auth/me", { skipUnauthorized: true }),
+      apiRequest("GET", "/organizations", { query: { page_size: 100 }, skipUnauthorized: true }),
+    ]);
+    const memberships = (orgsPage && Array.isArray(orgsPage.items) ? orgsPage.items : []).map((org) => ({
+      organization_id: org.id,
+      organization_name: org.name,
+      organization_slug: org.slug,
+      role: org.role,
+    }));
+    setAuthContext(
+      { user: authCtx.user, memberships },
+      { preferredOrgId: preferredOrgId ?? getState().activeOrganizationId }
+    );
+  };
 
   const setMobileOpen = (open) => {
     mobileOpen = open;
@@ -136,7 +189,7 @@ function mountAuthenticatedShell(shellRoot) {
         },
         [icon("list")]
       ),
-      workspaceLabel,
+      orgSwitcher,
     ]),
     el("div", { className: "ds-topbar-right" }, [themeBtn, userDropdown]),
   ]);
@@ -154,19 +207,40 @@ function mountAuthenticatedShell(shellRoot) {
     railEmail.textContent = st.user.email;
     avatarInitials.textContent = initialsForName(st.user.full_name);
     avatarName.textContent = st.user.full_name;
-    const activeOrg = getActiveOrganization();
-    workspaceLabel.textContent = activeOrg
-      ? activeOrg.organization_name
-      : st.user.system_role === "super_admin"
-      ? "Platform Administration"
-      : "No workspace";
+
+    const isSA = st.user.system_role === "super_admin";
+    usersSectionLabel.hidden = !isSA;
+    usersLink.hidden = !isSA;
+
+    clear(orgSelect);
+    if (st.memberships.length === 0) {
+      orgSelect.appendChild(el("option", { value: "" }, "No workspace"));
+      orgSelect.disabled = true;
+    } else {
+      orgSelect.disabled = false;
+      for (const m of st.memberships) {
+        orgSelect.appendChild(
+          el(
+            "option",
+            {
+              value: String(m.organization_id),
+              selected: m.organization_id === st.activeOrganizationId,
+            },
+            m.organization_name
+          )
+        );
+      }
+    }
   };
   syncIdentity(getState());
   const unsubscribe = subscribe(syncIdentity);
 
-  const router = createRouter({
+  router = createRouter({
     contentRoot: mainContent,
+    refreshSession,
     onRouteChange: (path) => {
+      orgsLink.classList.toggle("is-active", path === "/organizations" || path.startsWith("/organizations/"));
+      usersLink.classList.toggle("is-active", path === "/users");
       settingsLink.classList.toggle("is-active", path === "/settings");
       setMobileOpen(false);
     },
@@ -205,8 +279,17 @@ async function init() {
   setUnauthorizedHandler(() => redirectToLogin("expired"));
   const shellRoot = document.getElementById("app-shell");
   try {
-    const authCtx = await apiRequest("GET", "/auth/me", { skipUnauthorized: true });
-    setAuthContext(authCtx);
+    const [authCtx, orgsPage] = await Promise.all([
+      apiRequest("GET", "/auth/me", { skipUnauthorized: true }),
+      apiRequest("GET", "/organizations", { query: { page_size: 100 }, skipUnauthorized: true }),
+    ]);
+    const memberships = (orgsPage && Array.isArray(orgsPage.items) ? orgsPage.items : []).map((org) => ({
+      organization_id: org.id,
+      organization_name: org.name,
+      organization_slug: org.slug,
+      role: org.role,
+    }));
+    setAuthContext({ user: authCtx.user, memberships });
     mountAuthenticatedShell(shellRoot);
   } catch (err) {
     if (err.status === 401) {

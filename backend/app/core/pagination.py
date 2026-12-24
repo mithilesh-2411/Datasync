@@ -118,6 +118,25 @@ def resolve_sort_column(
     return column.asc() if sort_order == SortOrder.ASC else column.desc()
 
 
+def reject_unknown_query_params(
+    query_keys: Sequence[str],
+    *,
+    allowed: set[str] | frozenset[str],
+) -> None:
+    """Reject unexpected query parameters with ``422 validation_error``."""
+
+    unknown = sorted({key for key in query_keys if key not in allowed})
+    if unknown:
+        raise ValidationAppError(
+            "Request validation failed.",
+            code=ErrorCode.VALIDATION_ERROR,
+            details=[
+                {"field": key, "message": "Unknown query parameter."}
+                for key in unknown
+            ],
+        )
+
+
 def paginate_query(
     db: Session,
     stmt: Select[Any],
